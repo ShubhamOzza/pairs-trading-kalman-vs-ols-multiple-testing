@@ -1,0 +1,4 @@
+{
+ "note": "Independent project, no single paper to match. The benchmarks are the null hypotheses: with 91 independent tests at 5%, about 4.55 false positives per window are expected, and a random hedge-ratio method should beat another half the time.",
+ "null": {"tests_per_window": 91, "alpha": 0.05, "expected_false_positives": 4.55, "coin_flip": 0.5}
+}

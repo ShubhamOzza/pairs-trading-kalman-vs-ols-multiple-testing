@@ -1,0 +1,45 @@
+# Pre-registered before any price was downloaded. Every setting the code uses lives here.
+project:
+  question: "Does a Kalman-filter hedge ratio beat a rolling OLS hedge ratio in pairs trading, and does cointegration screening survive multiple-testing control?"
+  references:
+    - "Engle, R. F. and Granger, C. W. J. (1987). Co-integration and error correction. Econometrica 55(2), 251-276."
+    - "Gatev, E., Goetzmann, W. N. and Rouwenhorst, K. G. (2006). Pairs trading. Review of Financial Studies 19(3), 797-827."
+    - "Chan, E. P. (2013). Algorithmic Trading: Winning Strategies and Their Rationale. Wiley, ch. 3 (Kalman filter hedge ratio)."
+    - "Benjamini, Y. and Hochberg, Y. (1995). Controlling the false discovery rate. JRSS B 57(1), 289-300."
+    - "Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics 6(2), 65-70."
+
+data:
+  source: yfinance            # daily adjusted closes
+  tickers: [JPM, BAC, C, WFC, GS, MS, USB, PNC, BK, STT, COF, FITB, KEY, RF]   # 14 large US banks, 91 pairs
+  start: "2005-01-01"
+  end: "2025-12-31"
+
+design:                       # rolling windows in the style of Gatev et al. (2006)
+  formation_months: 12
+  trading_months: 6
+  first_formation: "2006-01"  # formation 2006-01..2006-12, trading 2007-01..2007-06, then step 6 months
+  step_months: 6
+  log_prices: true
+  coint_test: engle_granger   # statsmodels coint, constant, both orderings; the smaller p-value is used, then Bonferroni x2
+  alpha: 0.05
+  corrections: [none, bonferroni, holm, bh]   # applied to the 91 tests within each formation window
+
+trading:
+  entry_z: 2.0
+  exit_z: 0.0                 # close when z crosses zero; open positions close at the end of the trading window
+  ols_window: 60              # trading days, rolling OLS hedge ratio and spread mean/sd
+  kalman_delta: 1.0e-4        # state noise delta / (1 - delta) on [alpha, beta], random walk (Chan 2013)
+  kalman_ve: formation        # observation noise: variance of the formation-period OLS residual
+  cost_bps: 10                # per unit of gross notional traded, each leg
+  capital: gross              # daily return = P&L / (1 + |beta|) at entry
+
+claims:
+  c1_raw_rate_binom_p: 0.01   # share of raw p < 0.05 pair-windows exceeds 5% (one-sided binomial p below this)
+  c2_bh_share_max: 0.5        # BH keeps fewer than half of the raw selections
+  c3_persist_p: 0.05          # selected pairs are cointegrated in the next window more often than unselected (two-proportion test)
+  c4_kalman_p: 0.05           # Kalman Sharpe above rolling OLS Sharpe across traded pair-windows (Wilcoxon signed-rank, one-sided)
+  c5_portfolio_sharpe_min: 0.0  # equal-weight portfolio of raw-selected pairs, Kalman, net of costs: Sharpe above 0
+  c6_selected_vs_rest_p: 0.05 # raw-selected pairs out-earn unselected pairs traded the same way (permutation, one-sided)
+  c7_holm_p: 0.05             # at least one of the four variants (OLS/Kalman x raw/BH) has a positive mean, Holm-adjusted
+  permutations: 2000
+  seed: 7
