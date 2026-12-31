@@ -10,7 +10,8 @@ project:
 
 data:
   source: yfinance            # daily adjusted closes
-  tickers: [JPM, BAC, C, WFC, GS, MS, USB, PNC, BK, STT, COF, FITB, KEY, RF]   # 14 large US banks, 91 pairs
+  tickers: [JPM, BAC, C, WFC, GS, MS, USB, PNC, BNY, STT, COF, FITB, KEY, RF]   # 14 large US banks, 91 pairs
+                              # BNY is Bank of New York Mellon; registered as BK, the symbol Yahoo no longer serves
   start: "2005-01-01"
   end: "2025-12-31"
 
@@ -43,3 +44,10 @@ claims:
   c7_holm_p: 0.05             # at least one of the four variants (OLS/Kalman x raw/BH) has a positive mean, Holm-adjusted
   permutations: 2000
   seed: 7
+
+post_hoc:                     # added after the first run; see HISTORY entry 2. Not part of the registered claims.
+  kalman_mle:
+    reason: "Registered noise settings gave a z-score with a standard deviation near 0.1, so the Kalman rule almost never traded."
+    deltas: [1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3]
+    ve_multiples: [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0]   # times the formation OLS residual variance
+    burn_days: 20
