@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is a smarter hedge ratio worth it in pairs trading? Kalman filter against rolling OLS</title>
+<meta name="description" content="Pairs trading on 91 US bank pairs: cointegration screening under multiple-testing control, and a Kalman-filter hedge ratio against rolling OLS, out of sample and net of costs.">
+<!-- Generated from docs/index.template.html by tools/render.py. Every number comes from reports/results.json. -->
+<style>
+  :root { --ink: #191919; --ink2: #666666; --accent: #1d5fb0; --deep: #0f2f57; --card: #f3f6fa; --line: #dde3ea; --bg: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8ecf0; --ink2: #a8b2bd; --accent: #7fb2ee; --card: #18212b; --line: #2a3644; --bg: #0f151c; }
+    figure img { background: #fff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  h1, h2, h3 { font-family: Cambria, Georgia, serif; line-height: 1.2; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.hero { background: #0f2f57; color: #fff; padding: 64px 0 48px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 50px); margin: 0 0 12px; }
+  .hero p.lead { font-size: 20px; color: #e3ecf7; max-width: 780px; margin: 0 0 26px; }
+  .hero .meta { color: #a9c4e6; font-size: 15px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; }
+  .btn.primary { background: #f47230; color: #191919; }
+  .btn.ghost { border: 1.5px solid #a9c4e6; color: #fff; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; padding: 12px 24px; font-size: 15px; white-space: nowrap; }
+  nav.toc a { text-decoration: none; color: var(--ink2); }
+  section { padding: 48px 0 8px; }
+  section h2 { font-size: 30px; margin: 0 0 8px; }
+  p.sub { color: var(--ink2); max-width: 800px; margin-top: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 24px 0; }
+  .stat { background: var(--card); border-radius: 12px; padding: 20px; }
+  .stat .n { font-family: Cambria, Georgia, serif; font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .stat .l { font-weight: 700; }
+  .stat .s { color: var(--ink2); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th { text-align: left; background: #0f2f57; color: #fff; padding: 9px 11px; font-weight: 600; }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .scroll { overflow-x: auto; }
+  figure { margin: 24px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink2); font-size: 14px; margin-top: 8px; }
+  .note { background: var(--card); border-left: 4px solid #f47230; border-radius: 8px; padding: 16px 20px; margin: 24px 0; }
+  code { font-size: 15px; }
+  footer { margin-top: 56px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 14px; }
+</style>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Is a smarter hedge ratio worth it in pairs trading?</h1>
+    <p class="lead">A Kalman filter against a rolling regression on {{results.data.n_pairs}} US bank pairs, out of sample and
+      net of costs, with the cointegration screen run raw and under Bonferroni, Holm and Benjamini-Hochberg control.</p>
+    <div class="btns">
+      <a class="btn primary" href="#results">See the results</a>
+      <a class="btn ghost" href="https://github.com/ShubhamOzza/pairs-trading-kalman-vs-ols-multiple-testing">Code on GitHub</a>
+      <a class="btn ghost" href="https://github.com/ShubhamOzza/pairs-trading-kalman-vs-ols-multiple-testing/blob/main/notebooks/Kalman_Pairs.ipynb">The notebook</a>
+    </div>
+    <div class="meta">Shubham Oza &middot; Independent project &middot; prices to {{results.data.last}}</div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#results">Results</a><a href="#screen">Selection</a><a href="#hedge">Hedge ratios</a>
+  <a href="#backtest">Backtest</a><a href="#posthoc">Post hoc</a><a href="#limits">Limits</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="results">
+  <h2>Results at a glance</h2>
+  <div class="stats">
+    <div class="stat"><div class="n">{{results.screen.share_raw:.1%}}</div><div class="l">of pair-windows pass at 5%</div>
+      <div class="s">chance alone: 5%</div></div>
+    <div class="stat"><div class="n">{{results.screen.total.bh}} / {{results.screen.total.none}}</div><div class="l">raw selections that survive Benjamini-Hochberg</div>
+      <div class="s">none at all in {{results.screen.windows_zero.bh}} of {{results.data.n_windows}} windows</div></div>
+    <div class="stat"><div class="n">{{results.hedge_sd.share_kalman_lower:.0%}}</div><div class="l">of pair-windows where the Kalman hedge is steadier</div>
+      <div class="s">median volatility ratio {{results.hedge_sd.median_ratio:.2f}}</div></div>
+    <div class="stat"><div class="n">{{results.claims.c4_kalman_beats_ols.p:.2f}}</div><div class="l">Wilcoxon p, Kalman Sharpe above rolling OLS</div>
+      <div class="s">higher in {{results.claims.c4_kalman_beats_ols.share_kalman_higher:.0%}} of selected pair-windows</div></div>
+  </div>
+  <p class="sub">{{results.n_pass}} of {{results.n_claims}} pre-registered claims hold.</p>
+  <div class="scroll">{{htmltable:claims}}</div>
+</section>
+
+<section id="screen">
+  <h2>Selection and multiple testing</h2>
+  <p class="sub">The raw screen picks about twice what chance would. Benjamini-Hochberg keeps {{results.screen.total.bh}} pairs,
+    {{results.prose.bh_peak}} of them in the window chosen on {{results.prose.bh_peak_form}} prices, when the banks fell and recovered together.
+    Selected pairs pass again a year later {{results.persistence.next_disjoint.selected_rate:.1%}} of the time against
+    {{results.persistence.next_disjoint.unselected_rate:.1%}} for the rest.</p>
+  <figure><img src="figures/fig2_selections.png" alt="Pairs selected per window, raw and after Benjamini-Hochberg, against the {{results.screen.expected_per_window}} expected by chance"></figure>
+  <figure><img src="figures/fig3_pvalues.png" alt="Histogram of all pair-window Engle-Granger p-values"></figure>
+  <div class="scroll">{{htmltable:screen}}</div>
+</section>
+
+<section id="hedge">
+  <h2>Two hedge ratios</h2>
+  <p class="sub">On {{results.example.pair}}, the rolling hedge ratio swings from {{results.example.ols.beta_min:.2f}} to
+    {{results.example.ols.beta_max:.2f}} in six months while the Kalman one stays between {{results.example.kalman.beta_min:.2f}}
+    and {{results.example.kalman.beta_max:.2f}}. With my registered noise settings, the Kalman z-score is scaled far too small
+    and seldom reaches the entry level.</p>
+  <figure><img src="figures/fig4_example.png" alt="Hedge ratios and z-scores of KEY and RF in the last trading window for the three methods"></figure>
+  <figure><img src="figures/fig6_hedge_signal.png" alt="Ratio of Kalman to rolling OLS hedged-return volatility, and trades per pair-window by method"></figure>
+</section>
+
+<section id="backtest">
+  <h2>The backtest</h2>
+  <p class="sub">Screening helps rolling OLS (Sharpe {{results.portfolio.ols_all.sharpe:.2f}} on all pairs,
+    {{results.portfolio.ols_raw.sharpe:.2f}} on screened ones). The registered Kalman portfolio has the best Sharpe ratio,
+    {{results.portfolio.kalman_raw.sharpe:.2f}}, and earned {{results.portfolio_split.kalman_raw.pnl_share_to_2009:.0%}} of its return by 2009.</p>
+  <figure><img src="figures/fig5_cumulative.png" alt="Growth of one dollar for four pairs portfolios, 2007 to 2025"></figure>
+  <div class="scroll">{{htmltable:portfolio}}</div>
+  <div class="scroll">{{htmltable:trading}}</div>
+</section>
+
+<section id="posthoc">
+  <h2>Post hoc: a fitted Kalman filter</h2>
+  <p class="sub">With delta and the observation noise fitted by maximum likelihood on each formation window, the z-score is
+    properly scaled and the rule trades {{results.trading.kalman_mle.trades_per_pair_window:.1f}} times per pair-window. Costs
+    take its Sharpe ratio from {{results.gross_sharpe_raw.kalman_mle:.2f}} to {{results.portfolio.kalman_mle_raw.sharpe:.2f}}.</p>
+  <div class="scroll">{{htmltable:post_hoc}}</div>
+</section>
+
+<section id="limits">
+  <h2>Limits</h2>
+  <p class="sub">Every bank in the sample survived to 2025, so failed banks never enter a pair. One industry means the tests
+    are far from independent. Costs are a flat {{config.trading.cost_bps}} bp per leg with no borrow fees.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">Shubham Oza &middot; <a href="https://shubhamozza.github.io/shubhamoza.github.io/">Portfolio</a> &middot;
+  Every number on this page is generated from reports/results.json.</div></footer>
+</body>
+</html>
