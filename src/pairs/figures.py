@@ -105,6 +105,10 @@ def example_fig(px, run, cfg, i, j, pair):
            "Kalman, registered noise": H.kalman(y, x, cfg["trading"]["kalman_delta"], ve),
            "Kalman, fitted noise (post hoc)": H.kalman(y, x, D[k], M[k] * ve)}
     t = w["trade"]
+    keys = dict(zip(sig, ("ols", "kalman", "kalman_mle")))
+    stats_ = {keys[k]: {"beta_min": float(v.loc[t, "beta"].min()), "beta_max": float(v.loc[t, "beta"].max()),
+                        "z_sd": float(v.loc[t, "z"].std())} for k, v in sig.items()}
+    stats_["mle_delta"], stats_["mle_ve_mult"] = float(D[k]), float(M[k])
     fig, axs = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
     for n, (lab, s) in enumerate(sig.items()):
         axs[0].plot(t, s.loc[t, "beta"], color=V.SERIES[n], label=lab)
@@ -117,6 +121,7 @@ def example_fig(px, run, cfg, i, j, pair):
     axs[0].legend(loc="best")
     axs[1].text(t[2], cfg["trading"]["entry_z"] + 0.15, "entry", color=V.INK_2, fontsize=8.5)
     _save(fig, "fig4_example.png")
+    return stats_
 
 
 def cumulative_fig(port):
@@ -166,7 +171,7 @@ def make_all(px, run, res, cfg):
     prices_fig(px, pair)
     selections_fig(res, run["wins"])
     pvalue_fig(res)
-    example_fig(px, run, cfg, i, j, pair)
+    res["example"].update(example_fig(px, run, cfg, i, j, pair))
     cumulative_fig(run["port"])
     hedge_signal_fig(run["pw"], res)
 

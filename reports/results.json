@@ -693,10 +693,43 @@
   "expected_false_positives": 4.55,
   "coin_flip": 0.5
  },
+ "prose": {
+  "bh_peak": 44,
+  "bh_peak_trade": "2010-01",
+  "bh_peak_form": "2009",
+  "raw_peak_trade": "2010-01",
+  "bh_peak_share": 0.7586206896551724,
+  "bh_windows_any": 9,
+  "ols_sharpe_median_selected": 0.06640562589772965,
+  "ols_sharpe_neg_share": 0.4699140401146132,
+  "kalman_idle_share": 0.9025787965616046,
+  "round_trip_bps": 20,
+  "mle_cost_drag": 0.40978117024845545,
+  "ols_cost_drag": 0.1564902064788195,
+  "n_pair_windows": 3458,
+  "n_selected": 349
+ },
  "example": {
   "pair": "KEY-RF",
   "window": "2025-07",
-  "p": 6.541522362916275e-05
+  "p": 6.541522362916275e-05,
+  "ols": {
+   "beta_min": 0.6371603938760299,
+   "beta_max": 1.3274896504147589,
+   "z_sd": 1.6900298105606362
+  },
+  "kalman": {
+   "beta_min": 1.0141095178332353,
+   "beta_max": 1.0748043991053795,
+   "z_sd": 0.20251091916505107
+  },
+  "kalman_mle": {
+   "beta_min": 1.0107723239247286,
+   "beta_max": 1.0700455209152695,
+   "z_sd": 0.7163936066110129
+  },
+  "mle_delta": 1e-05,
+  "mle_ve_mult": 0.03
  },
  "tables": {
   "claims": {
@@ -1874,5 +1907,5 @@
    0.9784979444631632
   ]
  },
- "runtime_s": 137.13070058822632
+ "runtime_s": 136.5666320323944
 }

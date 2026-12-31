@@ -276,6 +276,18 @@ def main() -> None:
     res["post_hoc"]["n_pass"] = sum(res["post_hoc"][k]["pass"] for k in ("c4", "c5", "c6", "c7"))
     res["null"] = tg["null"]
 
+    bh_c, raw_c = np.array(counts["bh"]), np.array(counts["none"])
+    sp = pw[pw.selected]
+    res["prose"] = {"bh_peak": int(bh_c.max()), "bh_peak_trade": wins[int(bh_c.argmax())]["t0"],
+                    "bh_peak_form": wins[int(bh_c.argmax())]["f0"][:4], "raw_peak_trade": wins[int(raw_c.argmax())]["t0"],
+                    "bh_peak_share": float(bh_c.max() / max(1, bh_c.sum())), "bh_windows_any": int((bh_c > 0).sum()),
+                    "ols_sharpe_median_selected": float(sp.ols_sharpe.median()),
+                    "ols_sharpe_neg_share": float((sp.ols_sharpe < 0).mean()),
+                    "kalman_idle_share": float((sp.kalman_trades == 0).mean()),
+                    "round_trip_bps": 2 * cfg["trading"]["cost_bps"],
+                    "mle_cost_drag": gross["kalman_mle"] - res["portfolio"]["kalman_mle_raw"]["sharpe"],
+                    "ols_cost_drag": gross["ols"] - res["portfolio"]["ols_raw"]["sharpe"],
+                    "n_pair_windows": int(nW * nP), "n_selected": int(sel["none"].sum())}
     run = {"port": port, "pw": pw, "P": P, "sel": sel, "wins": wins}
     REPORTS.joinpath("cache").mkdir(exist_ok=True)
     (REPORTS / "cache" / "run.pkl").write_bytes(pickle.dumps(run))
